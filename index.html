@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Fiche Projet — Institution Saint Joseph</title>
+  <meta name="robots" content="noindex">
+  <style>
+    :root { --bleu: #1E3A8A; }
+    html, body {
+      margin: 0; padding: 0; height: 100%;
+      background: #f4f5f7;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    }
+    /* Occupe tout l'écran, y compris les encoches mobiles */
+    #cadre {
+      position: fixed; inset: 0;
+      width: 100%; height: 100%;
+      border: 0; display: block;
+      background: #f4f5f7;
+    }
+    /* Écran de chargement, masqué dès que l'iframe est prête */
+    #chargement {
+      position: fixed; inset: 0;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: 18px; text-align: center; padding: 24px;
+      color: #444; background: #f4f5f7;
+      transition: opacity .3s ease; z-index: 2;
+    }
+    #chargement.parti { opacity: 0; pointer-events: none; }
+    .spin {
+      width: 42px; height: 42px; border-radius: 50%;
+      border: 4px solid #d5d9e0; border-top-color: var(--bleu);
+      animation: t 0.9s linear infinite;
+    }
+    @keyframes t { to { transform: rotate(360deg); } }
+    #chargement h1 { font-size: 17px; color: var(--bleu); margin: 0; font-weight: 600; }
+    #chargement p  { font-size: 14px; margin: 0; max-width: 320px; line-height: 1.5; }
+    #secours {
+      display: none; margin-top: 8px; font-size: 14px;
+    }
+    #secours a { color: var(--bleu); }
+  </style>
+</head>
+<body>
+  <!-- Écran de chargement (retiré dès que le portail s'affiche) -->
+  <div id="chargement">
+    <div class="spin" aria-hidden="true"></div>
+    <h1>Fiche Projet</h1>
+    <p>Chargement du formulaire…</p>
+    <p id="secours">
+      Si rien ne s'affiche, <a id="lien-direct" href="#" target="_blank" rel="noopener">ouvrez le formulaire dans un nouvel onglet</a>.
+    </p>
+  </div>
+
+  <!-- Le portail Apps Script, embarqué en pleine page -->
+  <iframe id="cadre" title="Formulaire Fiche Projet" allow="clipboard-write"></iframe>
+
+  <script>
+    /* =========================================================
+       PAGE NEUTRE — enveloppe du portail public « Fiche Projet ».
+
+       POURQUOI CETTE PAGE :
+       Ouverte directement, l'URL script.google.com/.../exec déclenche,
+       quand l'utilisateur est connecté à un compte Google (surtout sur
+       mobile, ou avec plusieurs comptes), une redirection vers un
+       contexte de compte (/u/0/, /u/1/…) qui échoue souvent sur mobile
+       (« page introuvable » / page blanche). En navigation privée il n'y
+       a pas de session, donc pas de redirection : d'où le fait que ça
+       « marche seulement en navigation privée ».
+
+       En chargeant le /exec DANS UNE IFRAME sur ce domaine neutre, la
+       navigation de premier niveau reste sur cette page (aucune session
+       Google), et Google sert la version anonyme du portail sans passer
+       par le sélecteur de compte. Le portail reste 100 % anonyme.
+
+       Les paramètres d'URL (?page=projet&id=…&t=…) des liens de suivi
+       envoyés par mail sont automatiquement recopiés dans l'iframe.
+       ========================================================= */
+
+    // >>> À REMPLACER par l'URL /exec de VOTRE déploiement PUBLIC (projet A) <<<
+    // Doit être l'URL "tout le monde / anonyme", de la forme
+    // https://script.google.com/macros/s/AKfyc.../exec
+    // (SANS /a/macros/<domaine>/ — ce serait l'URL restreinte de la console).
+    var EXEC_URL = "https://script.google.com/macros/s/AKfycbz5LB9ZEWPqIItHr2G5u3bJ7jjcIam2QgTh-Vhx2saKHAT_2C16r-1vUl2ZqfUsOThT/exec";
+
+    (function () {
+      // Recopie la query string de CETTE page vers l'iframe
+      // (ex. ?page=projet&id=2027-001&t=abcd → /exec?page=projet&id=2027-001&t=abcd).
+      var qs = window.location.search || "";
+      var src = EXEC_URL + qs;
+
+      var cadre = document.getElementById("cadre");
+      var chargement = document.getElementById("chargement");
+      var lienDirect = document.getElementById("lien-direct");
+      var secours = document.getElementById("secours");
+
+      lienDirect.href = src;
+
+      // Masque l'écran de chargement dès que l'iframe a chargé.
+      cadre.addEventListener("load", function () {
+        chargement.classList.add("parti");
+      });
+
+      // Filet de sécurité : si après 8 s le portail n'a rien affiché,
+      // on propose le lien direct (nouvel onglet).
+      setTimeout(function () {
+        if (!chargement.classList.contains("parti")) {
+          secours.style.display = "block";
+        }
+      }, 8000);
+
+      cadre.src = src;
+    })();
+  </script>
+</body>
+</html>
